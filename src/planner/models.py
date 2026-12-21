@@ -63,7 +63,7 @@ class Item:
         if status not in TRANSITIONS[self.status]:
             raise TransitionError(
                 f"запис №{self.id}: перехід {self.status} → "
-f"{status} заборонено"
+                f"{status} заборонено"
             )
         self.status = status
 

@@ -130,9 +130,9 @@ class SqliteRepository:
         placeholders = ", ".join("?" for _ in ids)
         tag_rows = self._conn.execute(
             (
-    f"SELECT item_id, tag FROM item_tags "
-    f"WHERE item_id IN ({placeholders})"
-),
+                f"SELECT item_id, tag FROM item_tags "
+                f"WHERE item_id IN ({placeholders})"
+            ),
             ids,
         ).fetchall()
         tags_by_id: dict[int, set[str]] = {item_id: set() for item_id in ids}

@@ -4,19 +4,20 @@ import pytest
 
 from planner.config import FORMATS
 from planner.exporters import create_exporter
+from planner.models import Item
 from planner.query import ItemQueryBuilder
 from planner.sorting import SORTERS, get_sorter
 from planner.stats import count_by_status, summarize, top_categories
 from tests.variant import BY_STATUS, TOTAL
 
 
-def test_query_builder_filters_minimum(items) -> None:
+def test_query_builder_filters_minimum(items: list[Item]) -> None:
     result = ItemQueryBuilder().min_amount(3000).build().apply(items)
     assert all(x.amount >= 3000 for x in result)
 
 
 @pytest.mark.parametrize("key", list(SORTERS), ids=list(SORTERS))
-def test_sorters_are_permutations(items, key: str) -> None:
+def test_sorters_are_permutations(items: list[Item], key: str) -> None:
     from tests.variant import TODAY
 
     result = get_sorter(key, TODAY)(items)
@@ -25,7 +26,7 @@ def test_sorters_are_permutations(items, key: str) -> None:
     )
 
 
-def test_summary_total(items) -> None:
+def test_summary_total(items: list[Item]) -> None:
     assert summarize(items).total == pytest.approx(TOTAL)
 
 
@@ -33,21 +34,21 @@ def test_empty_summary() -> None:
     assert summarize([]).quantity == 0
 
 
-def test_status_counts(items) -> None:
+def test_status_counts(items: list[Item]) -> None:
     got = count_by_status(items)
     assert got[next(s for s in got if s.value == "new")] == BY_STATUS["new"]
 
 
-def test_top_categories(items) -> None:
+def test_top_categories(items: list[Item]) -> None:
     assert top_categories(items, 3)
 
 
 @pytest.mark.parametrize("fmt", FORMATS, ids=FORMATS)
-def test_export_formats(items, fmt: str) -> None:
+def test_export_formats(items: list[Item], fmt: str) -> None:
     assert create_exporter(fmt).export(items)
 
 
-def test_unknown_export_rejected(items) -> None:
+def test_unknown_export_rejected(items: list[Item]) -> None:
     with pytest.raises(ValueError):
         create_exporter("xml")
 
@@ -58,7 +59,7 @@ def test_minimum_query(amount: float) -> None:
     assert q.min_amount == amount
 
 
-def test_builder_all_options(items) -> None:
+def test_builder_all_options(items: list[Item]) -> None:
     from planner.models import Status
 
     q = (
@@ -84,14 +85,14 @@ def test_builder_invalid_order() -> None:
         ItemQueryBuilder().order_by("unknown")
 
 
-def test_unknown_sorter(items) -> None:
+def test_unknown_sorter(items: list[Item]) -> None:
     from datetime import date
 
     with pytest.raises(ValueError, match="невідома стратегія"):
         get_sorter("unknown", date.today())
 
 
-def test_urgency_sorter(items) -> None:
+def test_urgency_sorter(items: list[Item]) -> None:
     from datetime import date
 
     assert len(get_sorter("urgency", date(2026, 10, 15))(items)) == len(items)

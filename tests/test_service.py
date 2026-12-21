@@ -1,60 +1,67 @@
 """Тести сервісу, подій та історії команд."""
 
+from pathlib import Path
+
 import pytest
 
+from planner.adapters import ForeignRecord
+from planner.events import EventCounter
 from planner.models import Item
+from planner.service import PlannerService
 from tests.variant import RAW_ITEMS
 
 
-def test_add_and_undo(service, counter) -> None:
+def test_add_and_undo(service: PlannerService, counter: EventCounter) -> None:
     item = service.add(Item.from_line(RAW_ITEMS[0]))
     assert item.id == 1 and counter.counts["added"] == 1
     assert service.undo() and service.items(lambda xs: xs) == []
 
 
-def test_redo(service) -> None:
+def test_redo(service: PlannerService) -> None:
     service.add(Item.from_line(RAW_ITEMS[0]))
     service.undo()
     assert service.redo()
 
 
-def test_new_action_clears_redo(service) -> None:
+def test_new_action_clears_redo(service: PlannerService) -> None:
     service.add(Item.from_line(RAW_ITEMS[0]))
     service.undo()
     service.add(Item.from_line(RAW_ITEMS[1]))
     assert not service.redo()
 
 
-def test_history_empty(service) -> None:
+def test_history_empty(service: PlannerService) -> None:
     assert not service.undo() and not service.redo()
 
 
-def test_export(service) -> None:
+def test_export(service: PlannerService) -> None:
     service.add(Item.from_line(RAW_ITEMS[0]))
     assert service.export("csv", lambda xs: xs)
 
 
 @pytest.mark.parametrize("n", range(1, 6))
-def test_multiple_adds(service, n: int) -> None:
+def test_multiple_adds(service: PlannerService, n: int) -> None:
     for i in range(n):
         service.add(Item.from_line(RAW_ITEMS[i]))
     assert len(service.items(lambda xs: xs)) == n
 
 
-def test_complete(service) -> None:
+def test_complete(service: PlannerService) -> None:
     item = service.add(Item.from_line(RAW_ITEMS[0]))
+    assert item.id is not None
     assert service.complete(item.id).status.value == "done"
 
 
-def test_cancel(service) -> None:
+def test_cancel(service: PlannerService) -> None:
     item = service.add(Item.from_line(RAW_ITEMS[0]))
+    assert item.id is not None
     assert service.cancel(item.id).status.value == "cancelled"
 
 
 def test_adapter_conversion() -> None:
     from planner.adapters import ForeignTrackerClient, TrackerAdapter
 
-    record = {
+    record: ForeignRecord = {
         "name": "Ремонт",
         "group": "ремонт",
         "qty": "12,5",
@@ -69,7 +76,7 @@ def test_adapter_conversion() -> None:
 def test_adapter_rejects_unknown_state() -> None:
     from planner.adapters import ForeignTrackerClient, TrackerAdapter
 
-    record = {
+    record: ForeignRecord = {
         "name": "Ремонт",
         "group": "ремонт",
         "qty": "12",
@@ -116,7 +123,7 @@ def test_sync_between_repositories() -> None:
     assert snapshot(source) == snapshot(target)
 
 
-def test_parallel_helpers(tmp_path) -> None:
+def test_parallel_helpers(tmp_path: Path) -> None:
     from planner.models import Item
     from planner.parallel import (
         SafeCounter,
@@ -143,13 +150,16 @@ def test_rest_server_repository() -> None:
     repo = RestRepository(server.base_url)
     try:
         item = repo.add(Item.from_line(RAW_ITEMS[0]))
-        assert item.id == 1 and repo.get(1).title == item.title
+        assert item.id == 1
+        fetched = repo.get(1)
+        assert fetched is not None and fetched.title == item.title
         assert repo.get(999) is None
         assert len(repo.list()) == 1
         assert repo.filter(item.status)
         item.title = "Оновлено"
         repo.update(item)
-        assert repo.get(1).title == "Оновлено"
+        fetched = repo.get(1)
+        assert fetched is not None and fetched.title == "Оновлено"
         assert repo.delete(1) and not repo.delete(1)
         assert USER_AGENT == "planner/1.0.0"
     finally:

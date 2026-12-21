@@ -68,6 +68,7 @@ def test_service_sequence() -> None:
         bus.subscribe(event, counter)
     service = PlannerService(MemoryRepository(), bus, 4)
     x = service.add(Item.from_line(RAW_ITEMS[0]))
+    assert x.id is not None
     service.complete(x.id)
     with pytest.raises(TransitionError):
         service.cancel(x.id)
@@ -79,6 +80,7 @@ def test_service_sequence() -> None:
 def test_undo_redo_transition() -> None:
     s = PlannerService(MemoryRepository(), EventBus(), 4)
     x = s.add(Item.from_line(RAW_ITEMS[0]))
+    assert x.id is not None
     s.complete(x.id)
     assert s.undo()
     assert s.redo()
