@@ -21,3 +21,5 @@ stateDiagram-v2
 | cancelled | reopen | new | `test_service_sequence` |
 
 Заборонено: new→new, done→done, done→cancelled, cancelled→cancelled, cancelled→done.
+
+Скасування останньої команди (`undo`) також виконує перехід назад лише тоді, коли він дозволений таблицею.
