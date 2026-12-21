@@ -1,0 +1,1 @@
+"""Тести релізу Planner Autoservice."""
