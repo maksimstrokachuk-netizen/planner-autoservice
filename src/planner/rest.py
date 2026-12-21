@@ -1,13 +1,11 @@
 """Клієнт REST API, який реалізує інтерфейс Repository."""
 
 from http import HTTPStatus
-from typing import Final
-
-from planner import __version__
-from typing import cast
+from typing import Final, cast
 
 import requests
 
+from planner import __version__
 from planner.models import Item, ItemDict, Status
 
 USER_AGENT: Final = f"planner/{__version__}"
@@ -40,7 +38,9 @@ class RestRepository:
 
     def _fetch(self, params: dict[str, str]) -> list[Item]:
         """Отримує список записів і перевіряє код HTTP-відповіді."""
-        response = self._session.get(self._url(), params=params, timeout=self._timeout)
+        response = self._session.get(
+            self._url(), params=params, timeout=self._timeout
+        )
         response.raise_for_status()
         records = cast(list[ItemDict], response.json())
         return [Item.from_dict(record) for record in records]
@@ -74,7 +74,9 @@ class RestRepository:
 
     def delete(self, item_id: int) -> bool:
         """Видаляє запис; повертає False, якщо сервер відповів 404."""
-        response = self._session.delete(self._url(item_id), timeout=self._timeout)
+        response = self._session.delete(
+            self._url(item_id), timeout=self._timeout
+        )
         if response.status_code == HTTPStatus.NOT_FOUND:
             return False
         response.raise_for_status()

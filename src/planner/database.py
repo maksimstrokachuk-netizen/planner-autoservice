@@ -88,7 +88,9 @@ class SqliteRepository:
 
     def _save_tags(self, item_id: int, tags: set[str]) -> None:
         """Повністю замінює набір тегів запису."""
-        self._conn.execute("DELETE FROM item_tags WHERE item_id = ?", (item_id,))
+        self._conn.execute(
+            "DELETE FROM item_tags WHERE item_id = ?", (item_id,)
+        )
         self._conn.executemany(
             "INSERT INTO item_tags (item_id, tag) VALUES (?, ?)",
             [(item_id, tag) for tag in sorted(tags)],
@@ -127,7 +129,10 @@ class SqliteRepository:
         ids = [int(row["id"]) for row in rows]
         placeholders = ", ".join("?" for _ in ids)
         tag_rows = self._conn.execute(
-            f"SELECT item_id, tag FROM item_tags WHERE item_id IN ({placeholders})",
+            (
+    f"SELECT item_id, tag FROM item_tags "
+    f"WHERE item_id IN ({placeholders})"
+),
             ids,
         ).fetchall()
         tags_by_id: dict[int, set[str]] = {item_id: set() for item_id in ids}
@@ -185,15 +190,21 @@ class SqliteRepository:
     def delete(self, item_id: int) -> bool:
         """Видаляє запис; теги видаляються через ON DELETE CASCADE."""
         with self._conn:
-            cursor = self._conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+            cursor = self._conn.execute(
+                "DELETE FROM items WHERE id = ?", (item_id,)
+            )
             return cursor.rowcount == 1
 
-    def find(self, status: Status, min_amount: float, order: str) -> list[Item]:
+    def find(
+        self, status: Status, min_amount: float, order: str
+    ) -> list[Item]:
         """Відбирає записи за статусом і сумою з безпечним сортуванням."""
         try:
             column = ORDER_COLUMNS[order]
         except KeyError:
-            raise ValueError(f"недопустиме поле сортування: {order!r}") from None
+            raise ValueError(
+                f"недопустиме поле сортування: {order!r}"
+            ) from None
         return self._load(
             "WHERE i.status = ? AND i.amount >= ?",
             (status.value, min_amount),
@@ -222,9 +233,12 @@ class SqliteRepository:
         sizes: dict[str, int] = {}
         for row in names:
             table = str(row["name"])
-            # Назви таблиць беруться лише з контрольованого системного каталогу SQLite.
+            # Назви таблиць беруться лише з контрольованого
+            # системного каталогу SQLite.
             sizes[table] = int(
-                self._conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+                self._conn.execute(
+                    f'SELECT COUNT(*) FROM "{table}"'
+                ).fetchone()[0]
             )
         return sizes
 
@@ -249,7 +263,9 @@ class SqliteBackup:
             closing(sqlite3.connect(self.path)) as target,
         ):
             source.backup(target)
-            count = int(target.execute("SELECT COUNT(*) FROM items").fetchone()[0])
+            count = int(
+                target.execute("SELECT COUNT(*) FROM items").fetchone()[0]
+            )
         return f"база {self.path.name}, записів {count}"
 
 

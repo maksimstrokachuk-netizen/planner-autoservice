@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from enum import IntEnum
 from pathlib import Path
-from typing import Final, NamedTuple
+from typing import Final
 
 from planner import __version__
 from planner.config import (
@@ -25,7 +25,7 @@ from planner.database import SqliteRepository
 from planner.events import EVENTS, EventBus
 from planner.exporters import create_exporter
 from planner.logging_setup import log_event, setup_logging
-from planner.models import Item, Status, TransitionError
+from planner.models import Item, Status
 from planner.query import ItemQueryBuilder
 from planner.service import PlannerService
 from planner.sorting import SORTERS, get_sorter
@@ -64,7 +64,6 @@ class App:
 Handler = Callable[[App, argparse.Namespace], int]
 
 
-
 def format_item(item: Item) -> str:
     """Форматує один запис автосервісу для команди list."""
     return (
@@ -77,7 +76,9 @@ def cmd_import(app: App, args: argparse.Namespace) -> int:
     """Імпортує записи з текстового файлу, пропускаючи некоректні рядки."""
     imported = 0
     skipped = 0
-    for number, line in enumerate(args.file.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(
+        args.file.read_text(encoding="utf-8").splitlines(), 1
+    ):
         if not line.strip():
             continue
         try:
@@ -120,7 +121,9 @@ def cmd_list(app: App, args: argparse.Namespace) -> int:
     elif args.json:
         print(
             json.dumps(
-                [item.to_dict() for item in items], ensure_ascii=False, indent=2
+                [item.to_dict() for item in items],
+                ensure_ascii=False,
+                indent=2,
             )
         )
     else:
@@ -138,8 +141,11 @@ CHANGES: Final[dict[str, tuple[str, str]]] = {
 
 def cmd_change(app: App, args: argparse.Namespace) -> int:
     """Виконує одну з команд зміни стану для переданих id."""
-    method = {"done": app.service.complete, "cancel": app.service.cancel,
-              "reopen": app.service.reopen}[args.command]
+    method = {
+        "done": app.service.complete,
+        "cancel": app.service.cancel,
+        "reopen": app.service.reopen,
+    }[args.command]
     for item_id in args.ids:
         item = method(item_id)
         print(f"Запис №{item.id} {CHANGES[args.command][1]}")
@@ -176,7 +182,9 @@ def cmd_export(app: App, args: argparse.Namespace) -> int:
     else:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(content + "\n", encoding="utf-8")
-        print(f"Експортовано записів: {len(items)} у {args.output.name} ({fmt})")
+        print(
+            f"Експортовано записів: {len(items)} у {args.output.name} ({fmt})"
+        )
     return int(ExitCode.OK)
 
 
@@ -211,21 +219,32 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
-    parser.add_argument("--config", type=Path, help="файл TOML (PLANNER_CONFIG)")
+    parser.add_argument(
+        "--config", type=Path, help="файл TOML (PLANNER_CONFIG)"
+    )
     parser.add_argument(
         "--storage", choices=STORAGES, help="тип сховища (PLANNER_STORAGE)"
     )
-    parser.add_argument("--db", dest="path", type=Path, help="шлях до бази (PLANNER_PATH)")
+    parser.add_argument(
+        "--db", dest="path", type=Path, help="шлях до бази (PLANNER_PATH)"
+    )
     parser.add_argument(
         "--log-file", type=Path, help="файл журналу (PLANNER_LOG_FILE)"
     )
     parser.add_argument(
-        "-v", "--verbose", action="count", default=0,
+        "-v",
+        "--verbose",
+        action="count",
+        default=0,
         help="докладність журналу: INFO/DEBUG (PLANNER_LOG_LEVEL)",
     )
-    sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    sub = parser.add_subparsers(
+        dest="command", required=True, metavar="COMMAND"
+    )
 
-    imp = sub.add_parser("import", help="імпортувати записи з текстового файлу")
+    imp = sub.add_parser(
+        "import", help="імпортувати записи з текстового файлу"
+    )
     imp.add_argument("file", type=Path)
     imp.set_defaults(func=cmd_import)
 
@@ -299,7 +318,9 @@ def main(
     args = build_parser().parse_args(argv)
     cli = {**vars(args), "log_level": VERBOSITY.get(min(args.verbose, 2))}
     try:
-        settings = load_settings(cli, os.environ if environ is None else environ)
+        settings = load_settings(
+            cli, os.environ if environ is None else environ
+        )
     except ConfigError as error:
         print(f"planner: помилка налаштувань: {error}", file=sys.stderr)
         return int(ExitCode.USAGE)
@@ -311,5 +332,3 @@ def main(
         print(f"Помилка: {describe(error)}", file=sys.stderr)
         log.debug("подробиці помилки", exc_info=True)
         return int(ExitCode.ERROR)
-
-

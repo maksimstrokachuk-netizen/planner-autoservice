@@ -88,7 +88,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             self._error(HTTPStatus.BAD_REQUEST, "тіло запиту не є JSON")
         except (KeyError, TypeError, ValueError) as error:
-            self._error(HTTPStatus.UNPROCESSABLE_ENTITY, f"некоректний запис: {error}")
+            self._error(
+                HTTPStatus.UNPROCESSABLE_ENTITY, f"некоректний запис: {error}"
+            )
         return None
 
     def do_GET(self) -> None:
@@ -113,7 +115,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
         elif (item := self._read_item()) is not None:
             stored = self.server.repo.add(item)
             self._send(
-                HTTPStatus.CREATED, stored.to_dict(), location=f"{PREFIX}/{stored.id}"
+                HTTPStatus.CREATED,
+                stored.to_dict(),
+                location=f"{PREFIX}/{stored.id}",
             )
 
     def do_PUT(self) -> None:

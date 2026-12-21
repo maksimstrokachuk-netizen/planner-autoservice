@@ -23,7 +23,9 @@ def export_all(
     """Паралельно експортує записи у всі формати пулом потоків."""
     folder.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=len(formats)) as pool:
-        futures = [pool.submit(export_file, items, fmt, folder) for fmt in formats]
+        futures = [
+            pool.submit(export_file, items, fmt, folder) for fmt in formats
+        ]
         return [future.result() for future in futures]
 
 
@@ -48,7 +50,8 @@ class SafeCounter:
 
 
 def count_in_threads(counter: SafeCounter, threads: int, times: int) -> int:
-    """Запускає кілька потоків, які збільшують один потокобезпечний лічильник."""
+    """Запускає кілька потоків, які збільшують один
+    потокобезпечний лічильник."""
 
     def worker() -> None:
         for _ in range(times):

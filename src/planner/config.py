@@ -1,12 +1,12 @@
 """Збирання, перевірка та пріоритизація налаштувань planner."""
 
+import sys
 import tomllib
 from collections import ChainMap
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
-import sys
 from typing import Final
 
 ENV_PREFIX: Final = "PLANNER_"
@@ -54,7 +54,9 @@ def from_file(path: Path) -> dict[str, str]:
         raise ConfigError(f"{path.name}: очікується таблиця [planner]")
     unknown = sorted(set(table) - set(DEFAULTS))
     if unknown:
-        raise ConfigError(f"невідомі параметри у {path.name}: {', '.join(unknown)}")
+        raise ConfigError(
+            f"невідомі параметри у {path.name}: {', '.join(unknown)}"
+        )
     return {str(key): str(value) for key, value in table.items()}
 
 
@@ -106,13 +108,19 @@ def _choice(
 def data_dir(environ: Mapping[str, str], platform: str = sys.platform) -> Path:
     """Повертає типовий каталог даних користувача."""
     if platform == "win32":
-        base = Path(environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        base = Path(
+            environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")
+        )
     else:
-        base = Path(environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+        base = Path(
+            environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
+        )
     return base / "planner"
 
 
-def parse(layers: ChainMap[str, str], environ: Mapping[str, str] | None = None) -> Settings:
+def parse(
+    layers: ChainMap[str, str], environ: Mapping[str, str] | None = None
+) -> Settings:
     """Перетворює шари рядків на перевірений об'єкт Settings."""
     environ = {} if environ is None else environ
     text = layers["today"]
@@ -129,7 +137,10 @@ def parse(layers: ChainMap[str, str], environ: Mapping[str, str] | None = None) 
     log_file_text = layers["log_file"]
     return Settings(
         storage=_choice(layers, "storage", STORAGES),
-        path=Path(layers["path"]) if layers["path"] else data_dir(environ) / ("planner.json" if layers["storage"] == "json" else "planner.db"),
+        path=Path(layers["path"])
+        if layers["path"]
+        else data_dir(environ)
+        / ("planner.json" if layers["storage"] == "json" else "planner.db"),
         log_level=_choice(layers, "log_level", LEVELS),
         log_file=Path(log_file_text) if log_file_text else None,
         today=today,

@@ -9,17 +9,18 @@ import pytest
 
 from planner.cli import main
 from planner.database import SqliteRepository
-from planner.events import EventBus, EventCounter, EVENTS
+from planner.events import EVENTS, EventBus, EventCounter
 from planner.models import Item
-from planner.server import PlannerApi, start_server
 from planner.rest import RestRepository
+from planner.server import PlannerApi, start_server
 from planner.service import PlannerService
 from planner.storage import JsonRepository, MemoryRepository, Repository
-from tests.variant import BAD_LINE, RAW_ITEMS, TODAY, HISTORY_SIZE
+from tests.variant import BAD_LINE, HISTORY_SIZE, RAW_ITEMS, TODAY
 
 
 class CliResult(NamedTuple):
     """Результат запуску CLI."""
+
     code: int
     out: str
     err: str
@@ -45,7 +46,9 @@ def api() -> Iterator[PlannerApi]:
 
 
 @pytest.fixture(params=["memory", "json", "sqlite", "rest"])
-def repo(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Repository]:
+def repo(
+    request: pytest.FixtureRequest, tmp_path: Path
+) -> Iterator[Repository]:
     """Надає чотири ізольовані реалізації Repository."""
     kind = str(request.param)
     if kind == "memory":
@@ -54,8 +57,10 @@ def repo(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Repository]
         yield JsonRepository(tmp_path / "items.json")
     elif kind == "sqlite":
         db = SqliteRepository(tmp_path / "items.db")
-        try: yield db
-        finally: db.close()
+        try:
+            yield db
+        finally:
+            db.close()
     else:
         server = request.getfixturevalue("api")
         server.repo = MemoryRepository()
@@ -76,7 +81,8 @@ def counter() -> EventCounter:
 def service(counter: EventCounter) -> PlannerService:
     """Сервіс із підписаним лічильником подій."""
     bus = EventBus()
-    for event in EVENTS: bus.subscribe(event, counter)
+    for event in EVENTS:
+        bus.subscribe(event, counter)
     return PlannerService(MemoryRepository(), bus, HISTORY_SIZE)
 
 
@@ -92,16 +98,28 @@ def data_file(tmp_path: Path) -> Path:
 def env(tmp_path: Path) -> dict[str, str]:
     """Ізольоване середовище та фіксована дата."""
     data = str(tmp_path / "data")
-    return {"XDG_DATA_HOME": data, "LOCALAPPDATA": data, "PLANNER_TODAY": TODAY.isoformat()}
+    return {
+        "XDG_DATA_HOME": data,
+        "LOCALAPPDATA": data,
+        "PLANNER_TODAY": TODAY.isoformat(),
+    }
 
 
 @pytest.fixture
-def cli(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, env: dict[str, str]) -> RunCli:
+def cli(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    env: dict[str, str],
+) -> RunCli:
     """Запускає CLI в поточному процесі та повертає код і потоки."""
+
     def run(*argv: str, answer: str = "") -> CliResult:
         monkeypatch.setattr("sys.stdin", io.StringIO(answer))
-        try: code = main(list(argv), env)
-        except SystemExit as error: code = error.code if isinstance(error.code, int) else 1
+        try:
+            code = main(list(argv), env)
+        except SystemExit as error:
+            code = error.code if isinstance(error.code, int) else 1
         captured = capsys.readouterr()
         return CliResult(int(code), captured.out, captured.err)
+
     return run

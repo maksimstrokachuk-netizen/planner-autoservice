@@ -69,5 +69,9 @@ class TrackerAdapter:
             amount=float(record["qty"].replace(",", ".")),
             day=date(year, month, day),
             status=STATES[state],
-            tags={tag.strip() for tag in record["labels"].split("|") if tag.strip()},
+            tags={
+                tag.strip()
+                for tag in record["labels"].split("|")
+                if tag.strip()
+            },
         )

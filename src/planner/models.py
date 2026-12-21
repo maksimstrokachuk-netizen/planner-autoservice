@@ -1,9 +1,10 @@
 """Модель запису предметної області та типи даних планувальника."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
-from typing import Final, Mapping, NamedTuple, Self, TypedDict
+from typing import Final, NamedTuple, Self, TypedDict
 
 
 class Status(StrEnum):
@@ -61,7 +62,8 @@ class Item:
         """Змінює стан лише відповідно до таблиці переходів."""
         if status not in TRANSITIONS[self.status]:
             raise TransitionError(
-                f"запис №{self.id}: перехід {self.status} → {status} заборонено"
+                f"запис №{self.id}: перехід {self.status} → "
+f"{status} заборонено"
             )
         self.status = status
 

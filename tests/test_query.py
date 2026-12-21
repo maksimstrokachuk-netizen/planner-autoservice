@@ -1,38 +1,75 @@
 """Тести запитів, статистики, сортування та експорту."""
 
 import pytest
+
+from planner.config import FORMATS
+from planner.exporters import create_exporter
 from planner.query import ItemQueryBuilder
 from planner.sorting import SORTERS, get_sorter
-from planner.stats import summarize, count_by_status, top_categories
-from planner.exporters import create_exporter
-from planner.models import Item
-from planner.config import FORMATS
-from tests.variant import RAW_ITEMS, TOTAL, BY_STATUS
+from planner.stats import count_by_status, summarize, top_categories
+from tests.variant import BY_STATUS, TOTAL
+
 
 def test_query_builder_filters_minimum(items) -> None:
-    result=ItemQueryBuilder().min_amount(3000).build().apply(items); assert all(x.amount>=3000 for x in result)
+    result = ItemQueryBuilder().min_amount(3000).build().apply(items)
+    assert all(x.amount >= 3000 for x in result)
+
+
 @pytest.mark.parametrize("key", list(SORTERS), ids=list(SORTERS))
-def test_sorters_are_permutations(items,key: str) -> None:
+def test_sorters_are_permutations(items, key: str) -> None:
     from tests.variant import TODAY
-    result=get_sorter(key,TODAY)(items); assert sorted(x.id or 0 for x in result)==sorted(x.id or 0 for x in items)
-def test_summary_total(items) -> None: assert summarize(items).total == pytest.approx(TOTAL)
-def test_empty_summary() -> None: assert summarize([]).quantity == 0
+
+    result = get_sorter(key, TODAY)(items)
+    assert sorted(x.id or 0 for x in result) == sorted(
+        x.id or 0 for x in items
+    )
+
+
+def test_summary_total(items) -> None:
+    assert summarize(items).total == pytest.approx(TOTAL)
+
+
+def test_empty_summary() -> None:
+    assert summarize([]).quantity == 0
+
+
 def test_status_counts(items) -> None:
-    got=count_by_status(items); assert got[next(s for s in got if s.value=="new")] == BY_STATUS["new"]
-def test_top_categories(items) -> None: assert top_categories(items, 3)
+    got = count_by_status(items)
+    assert got[next(s for s in got if s.value == "new")] == BY_STATUS["new"]
+
+
+def test_top_categories(items) -> None:
+    assert top_categories(items, 3)
+
+
 @pytest.mark.parametrize("fmt", FORMATS, ids=FORMATS)
-def test_export_formats(items,fmt: str) -> None: assert create_exporter(fmt).export(items)
+def test_export_formats(items, fmt: str) -> None:
+    assert create_exporter(fmt).export(items)
+
+
 def test_unknown_export_rejected(items) -> None:
-    with pytest.raises(ValueError): create_exporter("xml")
-@pytest.mark.parametrize("amount", [1,10,100,999,1000,1001,2500,5000])
+    with pytest.raises(ValueError):
+        create_exporter("xml")
+
+
+@pytest.mark.parametrize("amount", [1, 10, 100, 999, 1000, 1001, 2500, 5000])
 def test_minimum_query(amount: float) -> None:
-    q=ItemQueryBuilder().min_amount(amount).build(); assert q.min_amount==amount
+    q = ItemQueryBuilder().min_amount(amount).build()
+    assert q.min_amount == amount
 
 
 def test_builder_all_options(items) -> None:
     from planner.models import Status
-    q = (ItemQueryBuilder().with_status(Status.NEW).in_category("діагностика")
-         .min_amount(1000).order_by("amount", descending=True).limit(2).build())
+
+    q = (
+        ItemQueryBuilder()
+        .with_status(Status.NEW)
+        .in_category("діагностика")
+        .min_amount(1000)
+        .order_by("amount", descending=True)
+        .limit(2)
+        .build()
+    )
     result = q.apply(items)
     assert len(result) <= 2 and all(x.status is Status.NEW for x in result)
 
@@ -49,10 +86,12 @@ def test_builder_invalid_order() -> None:
 
 def test_unknown_sorter(items) -> None:
     from datetime import date
+
     with pytest.raises(ValueError, match="невідома стратегія"):
         get_sorter("unknown", date.today())
 
 
 def test_urgency_sorter(items) -> None:
     from datetime import date
+
     assert len(get_sorter("urgency", date(2026, 10, 15))(items)) == len(items)

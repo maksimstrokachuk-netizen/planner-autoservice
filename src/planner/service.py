@@ -1,7 +1,14 @@
 """Фасад сервісного шару планувальника."""
 
 from planner.adapters import ItemSource
-from planner.commands import AddItem, CancelItem, Command, CommandHistory, CompleteItem, ReopenItem
+from planner.commands import (
+    AddItem,
+    CancelItem,
+    Command,
+    CommandHistory,
+    CompleteItem,
+    ReopenItem,
+)
 from planner.events import EventBus
 from planner.exporters import create_exporter
 from planner.models import Item
@@ -12,7 +19,9 @@ from planner.storage import Repository
 class PlannerService:
     """Єдиний високорівневий інтерфейс до сховища, команд і подій."""
 
-    def __init__(self, repo: Repository, bus: EventBus, history_size: int) -> None:
+    def __init__(
+        self, repo: Repository, bus: EventBus, history_size: int
+    ) -> None:
         """Зберігає залежності та створює історію команд."""
         self._repo = repo
         self._bus = bus
