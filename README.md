@@ -41,3 +41,7 @@ python tools/release_check.py
 Ліцензія Apache-2.0.
 
 Короткі теоретичні висновки до практичних завдань 1–12: [docs/lab15_tasks_answers.md](docs/lab15_tasks_answers.md).
+
+## Практичні фрагменти ЛР №15
+
+Поруч із репозиторієм у повному архіві є папка `Lab_15/`: `task01.py`–`task11.py` і `errors/e01.py`–`errors/e10.py` для завдання 12. Інструкція запуску — `Lab_15/README.md`.
