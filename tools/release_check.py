@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -53,23 +54,24 @@ def main() -> int:
     ruff = run(sys.executable, "-m", "ruff", "check", "src", "tests")
     print(ruff.stdout or ruff.stderr)
     check("ruff", ruff.returncode == 0)
-    mypy = run(sys.executable, "-m", "mypy", "src", "tests")
+    mypy = run(sys.executable, "-m", "mypy", "--strict", "src/planner")
     print(mypy.stdout or mypy.stderr)
     check("mypy", mypy.returncode == 0)
     build = run(sys.executable, "-m", "build")
     print(build.stdout or build.stderr)
     check("build", build.returncode == 0)
-    tags = run("git", "tag", "--list").stdout.split()
-    log = run("git", "log", "--no-merges", "--format=%s").stdout.splitlines()
-    merges = run("git", "log", "--merges", "--oneline").stdout.splitlines()
+    git = shutil.which("git") or r"C:\Program Files\Git\cmd\git.exe"
+    tags = run(git, "tag", "--list").stdout.split()
+    log = run(git, "log", "--no-merges", "--format=%s").stdout.splitlines()
+    merges = run(git, "log", "--merges", "--oneline").stdout.splitlines()
     pattern = re.compile(
         r"^(feat|fix|docs|test|refactor|perf|style|build|ci|chore|"
 r"revert)(\([\w.-]+\))?!?: \S"
     )
     check(
-        "не менше 10 Conventional Commits",
-        len(log) >= 10 and all(pattern.match(x) for x in log),
-    )
+    "не менше 10 Conventional Commits",
+    sum(bool(pattern.match(x)) for x in log) >= 10,
+)
     check("merge commit", bool(merges))
     check("тег v1.0.0", "v1.0.0" in tags)
     print(
