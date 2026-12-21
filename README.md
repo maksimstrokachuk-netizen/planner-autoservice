@@ -39,3 +39,5 @@ python tools/release_check.py
 Архітектура: [docs/architecture.md](docs/architecture.md). CI: [docs/ci.md](docs/ci.md). Вимоги: [docs/requirements.md](docs/requirements.md). Історія змін: [CHANGELOG.md](CHANGELOG.md).
 
 Ліцензія Apache-2.0.
+
+Короткі теоретичні висновки до практичних завдань 1–12: [docs/lab15_tasks_answers.md](docs/lab15_tasks_answers.md).

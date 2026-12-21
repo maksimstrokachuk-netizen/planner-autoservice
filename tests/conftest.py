@@ -11,6 +11,8 @@ from planner.cli import main
 from planner.database import SqliteRepository
 from planner.events import EventBus, EventCounter, EVENTS
 from planner.models import Item
+from planner.server import PlannerApi, start_server
+from planner.rest import RestRepository
 from planner.service import PlannerService
 from planner.storage import JsonRepository, MemoryRepository, Repository
 from tests.variant import BAD_LINE, RAW_ITEMS, TODAY, HISTORY_SIZE
@@ -32,10 +34,14 @@ def items() -> list[Item]:
     return [Item.from_line(line) for line in RAW_ITEMS]
 
 
-@pytest.fixture
-def api() -> Iterator[None]:
-    """Заглушка для необов'язкового REST-сервера в цьому наборі."""
-    yield None
+@pytest.fixture(scope="session")
+def api() -> Iterator[PlannerApi]:
+    """Один навчальний REST-сервер на весь запуск тестів."""
+    server = start_server(MemoryRepository())
+    try:
+        yield server
+    finally:
+        server.stop()
 
 
 @pytest.fixture(params=["memory", "json", "sqlite", "rest"])
@@ -51,8 +57,13 @@ def repo(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Repository]
         try: yield db
         finally: db.close()
     else:
-        # REST-контракт у цьому проєкті перевіряється окремими тестами клієнта.
-        yield MemoryRepository()
+        server = request.getfixturevalue("api")
+        server.repo = MemoryRepository()
+        client = RestRepository(server.base_url)
+        try:
+            yield client
+        finally:
+            client.close()
 
 
 @pytest.fixture

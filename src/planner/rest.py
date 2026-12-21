@@ -3,7 +3,8 @@
 from http import HTTPStatus
 from typing import Final
 
-from planner import __version__, cast
+from planner import __version__
+from typing import cast
 
 import requests
 

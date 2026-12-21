@@ -22,3 +22,81 @@ def test_complete(service) -> None:
     item=service.add(Item.from_line(RAW_ITEMS[0])); assert service.complete(item.id).status.value=="done"
 def test_cancel(service) -> None:
     item=service.add(Item.from_line(RAW_ITEMS[0])); assert service.cancel(item.id).status.value=="cancelled"
+
+
+def test_adapter_conversion() -> None:
+    from planner.adapters import ForeignTrackerClient, TrackerAdapter
+    record = {"name": "Ремонт", "group": "ремонт", "qty": "12,5", "state": 0,
+              "due": "15.10.2026", "labels": "терміново|гарантія"}
+    item = TrackerAdapter(ForeignTrackerClient([record])).fetch()[0]
+    assert item.amount == 12.5 and item.tags == {"терміново", "гарантія"}
+
+
+def test_adapter_rejects_unknown_state() -> None:
+    from planner.adapters import ForeignTrackerClient, TrackerAdapter
+    record = {"name": "Ремонт", "group": "ремонт", "qty": "12", "state": 9,
+              "due": "15.10.2026", "labels": ""}
+    with pytest.raises(ValueError, match="невідомий стан"):
+        TrackerAdapter(ForeignTrackerClient([record])).fetch()
+
+
+def test_repository_decorators() -> None:
+    from planner.decorators import LoggingRepository, CachingRepository
+    from planner.storage import MemoryRepository
+    log: list[str] = []
+    logged = LoggingRepository(MemoryRepository(), log)
+    cached = CachingRepository(logged)
+    cached.add(Item.from_line(RAW_ITEMS[0]))
+    assert cached.list() and cached.list()
+    assert cached.hits == 1 and cached.misses == 1
+    assert "add #1" in log and "list" in log
+
+
+def test_templates() -> None:
+    from planner.templates import TemplateRegistry
+    registry = TemplateRegistry(); registry.register("base", Item.from_line(RAW_ITEMS[0]))
+    copy = registry.create("base", title="Інший запис")
+    assert copy.title == "Інший запис" and registry.names() == ["base"]
+    with pytest.raises(ValueError, match="невідомий шаблон"):
+        registry.create("missing")
+
+
+def test_sync_between_repositories() -> None:
+    from planner.sync import copy_items, snapshot
+    from planner.storage import MemoryRepository
+    source = MemoryRepository(); target = MemoryRepository()
+    source.add(Item.from_line(RAW_ITEMS[0]))
+    assert copy_items(source, target) == {1: 1}
+    assert snapshot(source) == snapshot(target)
+
+
+def test_parallel_helpers(tmp_path) -> None:
+    from planner.parallel import SafeCounter, count_in_threads, export_all, totals_by_category
+    from planner.models import Item
+    from tests.variant import RAW_ITEMS
+    items = [Item.from_line(line) for line in RAW_ITEMS[:2]]
+    counter = SafeCounter()
+    assert count_in_threads(counter, 3, 10) == 30
+    files = export_all(items, ("csv", "json"), tmp_path)
+    assert len(files) == 2 and (tmp_path / "items.csv").exists()
+    assert totals_by_category(items, 1)
+
+
+def test_rest_server_repository() -> None:
+    from planner.server import start_server
+    from planner.rest import RestRepository, USER_AGENT
+    from planner.storage import MemoryRepository
+    server = start_server(MemoryRepository())
+    repo = RestRepository(server.base_url)
+    try:
+        item = repo.add(Item.from_line(RAW_ITEMS[0]))
+        assert item.id == 1 and repo.get(1).title == item.title
+        assert repo.get(999) is None
+        assert len(repo.list()) == 1
+        assert repo.filter(item.status)
+        item.title = "Оновлено"; repo.update(item)
+        assert repo.get(1).title == "Оновлено"
+        assert repo.delete(1) and not repo.delete(1)
+        assert USER_AGENT == "planner/1.0.0"
+    finally:
+        repo.close(); server.stop()

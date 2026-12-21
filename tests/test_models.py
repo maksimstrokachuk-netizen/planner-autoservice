@@ -9,7 +9,7 @@ from tests.variant import RAW_ITEMS, TODAY
 def test_parse_roundtrip(line: str) -> None:
     item = Item.from_line(line); assert Item.from_dict(item.to_dict()) == item
 
-@pytest.mark.parametrize("line,match", [("a;b", "6 полів"),("2026-99-99;x;y;1;new;", "day"),("2026-10-15;x;y;abc;new;", "could not convert"),("2026-10-15;x;y;0;new;", "додатною"),("2026-10-15;x;y;1;unknown;", "unknown"),("2026-10-15;x;;1;new;", "порожньою")])
+@pytest.mark.parametrize("line,match", [("a;b", "6 полів"),("2026-99-99;x;y;1;new;", "month"),("2026-10-15;x;y;abc;new;", "could not convert"),("2026-10-15;x;y;0;new;", "додатною"),("2026-10-15;x;y;1;unknown;", "unknown"),("2026-10-15;x;;1;new;", "порожньою")])
 def test_invalid_lines(line: str, match: str) -> None:
     with pytest.raises((ValueError, TypeError), match=match): Item.from_line(line)
 

@@ -9,7 +9,7 @@ description = "Планувальник записів «Автосервіс»:
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-authors = [{name = "Strokachuk Serhii"}]
+authors = [{name = "Strokachuk"}]
 requires-python = ">=3.12"
 classifiers = ["Environment :: Console", "Natural Language :: Ukrainian", "Operating System :: OS Independent", "Programming Language :: Python :: 3"]
 dependencies = ["requests>=2.32"]
