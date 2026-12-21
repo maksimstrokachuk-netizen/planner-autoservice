@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "planner-autoservice"
+dynamic = ["version"]
+description = "Планувальник записів «Автосервіс»: облік, відбір, експорт"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Strokachuk Serhii"}]
+requires-python = ">=3.12"
+classifiers = ["Environment :: Console", "Natural Language :: Ukrainian", "Operating System :: OS Independent", "Programming Language :: Python :: 3"]
+dependencies = ["requests>=2.32"]
+
+[project.optional-dependencies]
+dev = ["build", "mypy", "pytest>=8", "pytest-cov", "ruff", "types-requests"]
+
+[project.scripts]
+planner = "planner.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "planner.__version__"}
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.coverage.run]
+source = ["planner"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+python_version = "3.12"
+
+[tool.ruff]
+line-length = 79
+target-version = "py312"
+
+[tool.ruff.lint]
+extend-select = ["E501", "I"]
